@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apoio de horas</title>
+<meta name="description" content="Calculadora de horas de desenvolvimento para projetos de automação, com exportação para Excel.">
+<meta name="theme-color" content="#080b14">
+<style>html{color-scheme:dark}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: coluna de entrada à esquerda, cartão de resultado fixo à direita; empilha no celular.
+   Tema escuro por escolha: fundo azul-marinho quase preto, acento azul e ciano. */
+:root {
+  --bg: #080b14;
+  --surface: #0f1422;
+  --surface-2: #161c2e;
+  --input: #1b2440;
+  --line: #252e48;
+  --text: #e6eaf2;
+  --muted: #8a94ad;
+  --accent: #5b8cff;
+  --accent-ink: #0b1020;
+  --cyan: #22d3ee;
+  --danger: #ff8a9f;
+  --s1: #5b8cff; --s2: #22d3ee; --s3: #a78bfa; --s4: #34d399; --s5: #7c8db5;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+  background-image: radial-gradient(900px 420px at 85% -10%, rgba(91,140,255,.16), transparent 70%);
+  background-repeat: no-repeat;
+}
+.wrap { max-width: 1040px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+h1 { font-family: var(--font-display); font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.1; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 52ch; }
+.eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-weight: 600; margin-bottom: 8px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; min-width: 0; }
+.panel h2 { font-family: var(--font-display); font-size: 1rem; margin: 0 0 14px; letter-spacing: .01em; }
+.panel h2 small { font-family: var(--font-body); font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+label.f { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+input[type=text], input[type=number] {
+  width: 100%; background: var(--input); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; font: inherit; min-width: 0;
+}
+input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+input::placeholder { color: #5d6784; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+@media (max-width: 520px) { .two { grid-template-columns: 1fr; } }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 10px; border: 1px solid var(--line); }
+.seg button { background: transparent; color: var(--muted); border: 0; border-radius: 7px; padding: 10px 6px; font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-checked=true] { background: var(--accent); color: var(--accent-ink); }
+.seg-hint { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.dev-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
+.dev-row input[type=number] { text-align: center; }
+.icon-btn { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; height: 40px; width: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
+.icon-btn:hover { color: var(--danger); border-color: var(--danger); }
+.icon-btn:disabled { opacity: .3; cursor: not-allowed; }
+.link-btn { background: none; border: 0; color: var(--cyan); font: inherit; font-weight: 600; cursor: pointer; padding: 6px 0; }
+.link-btn:disabled { color: var(--muted); cursor: not-allowed; }
+.dev-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.dev-sum { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dev-sum b { color: var(--text); }
+details.panel summary { cursor: pointer; font-family: var(--font-display); font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.panel summary::-webkit-details-marker { display: none; }
+details.panel summary::after { content: "+"; color: var(--cyan); font-size: 20px; }
+details[open].panel summary::after { content: "–"; }
+.tbl-scroll { overflow-x: auto; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px; text-align: center; font-size: 13px; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td:first-child, th:first-child { text-align: left; font-weight: 600; color: var(--cyan); }
+td input { text-align: center; padding: 7px 4px; min-width: 56px; }
+.result { position: sticky; top: 16px; background: linear-gradient(180deg, #141b33, var(--surface)); border-color: #2c3760; }
+@media (max-width: 820px) { .result { position: static; } }
+.total-label { color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.total { font-family: var(--font-display); font-size: clamp(3.2rem, 9vw, 4.6rem); font-weight: 700; letter-spacing: -.03em; line-height: 1; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.total span { font-size: .38em; color: var(--cyan); margin-left: 6px; letter-spacing: 0; }
+.days { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+.bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--surface-2); gap: 2px; margin-bottom: 18px; }
+.bar i { display: block; height: 100%; transition: flex-grow .3s; min-width: 0; }
+.stages { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.stages li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.stages li:last-child { border-bottom: 0; }
+.dot { width: 10px; height: 10px; border-radius: 3px; }
+.stages b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.btn { border: 0; border-radius: 10px; padding: 13px 16px; font: inherit; font-weight: 600; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; transition: transform .1s, filter .15s; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn.ghost:hover { border-color: var(--accent); }
+.btn:disabled { opacity: .55; cursor: wait; }
+.status { min-height: 20px; font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+.status.ok { color: #34d399; } .status.err { color: var(--danger); }
+footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Automação de processos</div>
+      <h1>Apoio de horas</h1>
+      <p class="sub">Escolha a complexidade do fluxo, detalhe o desenvolvimento e exporte as horas inteiras para Excel.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-proj">
+        <h2 id="h-proj">Projeto</h2>
+        <div class="two">
+          <div><label class="f" for="cliente">Cliente</label><input type="text" id="cliente" placeholder="Nome do cliente" autocomplete="off"></div>
+          <div><label class="f" for="fluxo">Fluxo</label><input type="text" id="fluxo" placeholder="Ex.: Conciliação bancária" autocomplete="off"></div>
+        </div>
+        <label class="f" id="l-tam">Complexidade</label>
+        <div class="seg" role="radiogroup" aria-labelledby="l-tam" id="seg"></div>
+        <p class="seg-hint" id="segHint"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-dev">
+        <h2 id="h-dev">Desenvolvimento <small>até 10 atividades</small></h2>
+        <div id="devRows"></div>
+        <div class="dev-foot">
+          <button class="link-btn" id="addDev" type="button">+ Adicionar atividade</button>
+          <span class="dev-sum">Soma: <b id="devSum">0</b> h, arredondada para <b id="devRound">0</b> h</span>
+        </div>
+      </section>
+
+      <details class="panel" id="paramsBox">
+        <summary>Parâmetros por complexidade</summary>
+        <div class="tbl-scroll">
+          <table>
+            <thead><tr><th>Complexidade</th><th>Requisitos</th><th>Homologação</th><th>Lançamento</th><th>Op. assistida</th></tr></thead>
+            <tbody id="paramBody"></tbody>
+          </table>
+        </div>
+        <button class="link-btn" id="resetParams" type="button">Restaurar valores de exemplo</button>
+      </details>
+    </div>
+
+    <aside class="panel result" aria-labelledby="h-res">
+      <h2 id="h-res" class="total-label" style="font-family:var(--font-body);font-weight:500">Horas totais</h2>
+      <div class="total"><span style="margin:0;font-size:inherit;color:inherit" id="total">0</span><span>h</span></div>
+      <div class="days" id="days"></div>
+      <div class="bar" id="bar" aria-hidden="true"></div>
+      <ul class="stages" id="stages"></ul>
+      <div class="actions">
+        <button class="btn primary" id="btnXlsx" type="button">Exportar para Excel</button>
+        <button class="btn ghost" id="btnCopy" type="button">Copiar tabela para colar</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <span>Valores em horas inteiras. Edite os parâmetros para adaptar ao seu padrão.</span>
+    <span>Responsável: Wellington Coimbra</span>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+(function () {
+  var SIZES = ['Alto', 'Médio', 'Baixo'];
+  var HINT = { 'Alto': 'Fluxo complexo, várias regras e integrações.', 'Médio': 'Fluxo com regras moderadas e poucas integrações.', 'Baixo': 'Fluxo simples e linear.' };
+  var DEFAULTS = { 'Alto': [16, 16, 8, 24], 'Médio': [8, 8, 4, 12], 'Baixo': [4, 4, 2, 6] };
+  var STAGES = ['Levantamento de requisitos', 'Desenvolvimento', 'Homologação', 'Lançamento em produção', 'Operação assistida'];
+  var COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'];
+  var MAX_DEV = 10;
+  var KEY = 'apoio-horas-v1';
+
+  var st = {
+    cliente: 'Cliente A', fluxo: 'Conciliação bancária', tamanho: 'Alto',
+    params: JSON.parse(JSON.stringify(DEFAULTS)),
+    dev: [{ n: 'Desenvolvimento (total)', h: 40 }]
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.params && saved.dev && SIZES.indexOf(saved.tamanho) > -1) st = saved;
+  } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  var $ = function (id) { return document.getElementById(id); };
+  function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; }
+  function whole(v) { return Math.round(num(v)); }
+
+  function calc() {
+    var p = st.params[st.tamanho] || [0, 0, 0, 0];
+    var devRaw = st.dev.reduce(function (s, r) { return s + num(r.h); }, 0);
+    var dev = Math.round(devRaw);
+    var vals = [whole(p[0]), dev, whole(p[1]), whole(p[2]), whole(p[3])];
+    return { vals: vals, devRaw: devRaw, total: vals.reduce(function (a, b) { return a + b; }, 0) };
+  }
+
+  /* Complexidade */
+  function renderSeg() {
+    var seg = $('seg'); seg.textContent = '';
+    SIZES.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = s;
+      b.setAttribute('aria-checked', String(s === st.tamanho));
+      b.addEventListener('click', function () { st.tamanho = s; persist(); renderSeg(); renderResult(); });
+      seg.appendChild(b);
+    });
+    $('segHint').textContent = HINT[st.tamanho];
+  }
+
+  /* Atividades de desenvolvimento */
+  function renderDev() {
+    var box = $('devRows'); box.textContent = '';
+    st.dev.forEach(function (r, i) {
+      var row = document.createElement('div'); row.className = 'dev-row';
+      var n = document.createElement('input'); n.type = 'text'; n.value = r.n; n.placeholder = 'Atividade'; n.setAttribute('aria-label', 'Atividade ' + (i + 1));
+      n.addEventListener('input', function () { r.n = n.value; persist(); });
+      var h = document.createElement('input'); h.type = 'number'; h.min = '0'; h.step = '0.5'; h.value = r.h; h.placeholder = 'Horas'; h.setAttribute('aria-label', 'Horas da atividade ' + (i + 1));
+      h.addEventListener('input', function () { r.h = h.value; persist(); renderResult(); });
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'icon-btn'; x.textContent = '×'; x.setAttribute('aria-label', 'Remover atividade ' + (i + 1));
+      x.disabled = st.dev.length === 1;
+      x.addEventListener('click', function () { st.dev.splice(i, 1); persist(); renderDev(); renderResult(); });
+      row.appendChild(n); row.appendChild(h); row.appendChild(x); box.appendChild(row);
+    });
+    $('addDev').disabled = st.dev.length >= MAX_DEV;
+  }
+  $('addDev').addEventListener('click', function () {
+    if (st.dev.length >= MAX_DEV) return;
+    st.dev.push({ n: '', h: '' }); persist(); renderDev(); renderResult();
+    var inputs = $('devRows').querySelectorAll('input[type=text]'); inputs[inputs.length - 1].focus();
+  });
+
+  /* Parâmetros */
+  function renderParams() {
+    var body = $('paramBody'); body.textContent = '';
+    SIZES.forEach(function (s) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('td'); th.textContent = s; tr.appendChild(th);
+      st.params[s].forEach(function (v, i) {
+        var td = document.createElement('td'); var inp = document.createElement('input');
+        inp.type = 'number'; inp.min = '0'; inp.step = '1'; inp.value = v; inp.setAttribute('aria-label', s + ', coluna ' + (i + 1));
+        inp.addEventListener('input', function () { st.params[s][i] = inp.value; persist(); renderResult(); });
+        td.appendChild(inp); tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+  $('resetParams').addEventListener('click', function () { st.params = JSON.parse(JSON.stringify(DEFAULTS)); persist(); renderParams(); renderResult(); });
+
+  /* Resultado */
+  function renderResult() {
+    var c = calc();
+    $('total').textContent = c.total;
+    var d = c.total / 8;
+    $('days').textContent = '≈ ' + (Math.round(d * 10) / 10).toString().replace('.', ',') + ' dias úteis de 8 h';
+    $('devSum').textContent = (Math.round(c.devRaw * 100) / 100).toString().replace('.', ',');
+    $('devRound').textContent = c.vals[1];
+    var bar = $('bar'); bar.textContent = '';
+    var ul = $('stages'); ul.textContent = '';
+    c.vals.forEach(function (v, i) {
+      var seg = document.createElement('i'); seg.style.background = COLORS[i]; seg.style.flexGrow = v; seg.style.flexBasis = '0';
+      if (v > 0) bar.appendChild(seg);
+      var li = document.createElement('li');
+      var dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = COLORS[i];
+      var nm = document.createElement('span'); nm.textContent = STAGES[i];
+      var b = document.createElement('b'); b.textContent = v + ' h';
+      li.appendChild(dot); li.appendChild(nm); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  $('cliente').value = st.cliente; $('fluxo').value = st.fluxo;
+  $('cliente').addEventListener('input', function (e) { st.cliente = e.target.value; persist(); });
+  $('fluxo').addEventListener('input', function (e) { st.fluxo = e.target.value; persist(); });
+
+  /* Status */
+  var statusTimer;
+  function say(msg, kind) {
+    var el = $('status'); el.textContent = msg; el.className = 'status' + (kind ? ' ' + kind : '');
+    clearTimeout(statusTimer); statusTimer = setTimeout(function () { el.textContent = ''; el.className = 'status'; }, 6000);
+  }
+
+  /* Copiar */
+  $('btnCopy').addEventListener('click', function () {
+    var c = calc();
+    var lines = ['Cliente\t' + st.cliente, 'Fluxo\t' + st.fluxo, 'Complexidade\t' + st.tamanho, '', 'Etapa\tHoras'];
+    STAGES.forEach(function (s, i) { lines.push(s + '\t' + c.vals[i]); });
+    lines.push('Total\t' + c.total);
+    var text = lines.join('\n');
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      say(ok ? 'Tabela copiada. Cole no Excel.' : 'Não consegui copiar. Use o botão de exportar.', ok ? 'ok' : 'err');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say('Tabela copiada. Cole no Excel.', 'ok'); }, fallback);
+    } else fallback();
+  });
+
+  /* Exportar Excel */
+  var BG = 'FF080B14', SURF = 'FF0F1422', SURF2 = 'FF161C2E', INP = 'FF1B2440', LINE = 'FF252E48', TXT = 'FFE6EAF2', ACC = 'FF5B8CFF', CY = 'FF22D3EE', INK = 'FF0B1020', MUT = 'FF8A94AD';
+  function paint(ws, rows, cols) {
+    for (var r = 1; r <= rows; r++) for (var c = 1; c <= cols; c++) {
+      var cell = ws.getCell(r, c);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BG } };
+      cell.font = { name: 'Calibri', size: 11, color: { argb: TXT } };
+    }
+    ws.views = [{ showGridLines: false }];
+  }
+  function box() { var s = { style: 'thin', color: { argb: LINE } }; return { top: s, left: s, bottom: s, right: s }; }
+  function style(cell, o) {
+    o = o || {};
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.bg || SURF } };
+    cell.font = { name: 'Calibri', size: o.size || 11, bold: !!o.bold, italic: !!o.italic, color: { argb: o.color || TXT } };
+    cell.alignment = { horizontal: o.center ? 'center' : 'left', vertical: 'middle', wrapText: true };
+    if (!o.noBorder) cell.border = box();
+  }
+  var HFMT = '0" h"';
+
+  async function buildWorkbook() {
+    var c = calc();
+    var wb = new ExcelJS.Workbook();
+    wb.creator = 'Wellington Coimbra'; wb.title = 'Cálculo de Horas de Desenvolvimento';
+    wb.description = 'Responsável: Wellington Coimbra';
+
+    var rs = wb.addWorksheet('Resumo', { properties: { tabColor: { argb: ACC } } });
+    var dt = wb.addWorksheet('Detalhamento', { properties: { tabColor: { argb: ACC } } });
+    var pm = wb.addWorksheet('Parâmetros', { properties: { tabColor: { argb: CY } } });
+    var so = wb.addWorksheet('Sobre', { state: 'hidden', properties: { tabColor: { argb: ACC } } });
+    [rs, dt, pm].forEach(function (w) { paint(w, 40, 12); });
+    paint(so, 20, 6);
+
+    /* Resumo */
+    rs.getColumn(1).width = 22; rs.getColumn(2).width = 38;
+    [['Cliente', st.cliente], ['Fluxo', st.fluxo], ['Complexidade', st.tamanho]].forEach(function (r, i) {
+      rs.getCell(i + 1, 1).value = r[0]; style(rs.getCell(i + 1, 1), { bg: SURF2, color: CY, bold: true });
+      rs.getCell(i + 1, 2).value = r[1]; style(rs.getCell(i + 1, 2), { bg: INP, center: true });
+      rs.getRow(i + 1).height = 26;
+    });
+    rs.getCell('A4').value = 'Horas totais'; style(rs.getCell('A4'), { bg: ACC, color: INK, bold: true });
+    rs.getCell('B4').value = { formula: "Detalhamento!B7", result: c.total }; style(rs.getCell('B4'), { bg: ACC, color: INK, bold: true, size: 14, center: true });
+    rs.getCell('B4').numFmt = HFMT; rs.getRow(4).height = 28;
+    rs.getCell('B3').dataValidation = { type: 'list', allowBlank: true, formulae: ["'Parâmetros'!$A$2:$A$4"], showErrorMessage: true, errorTitle: 'Valor inválido', error: 'Selecione Alto, Médio ou Baixo.' };
+    rs.getCell('A6').value = 'Células em azul mais claro são preenchidas por você. Complexidade: escolha na lista.'; style(rs.getCell('A6'), { bg: BG, color: MUT, italic: true, size: 9, noBorder: true });
+
+    /* Parâmetros */
+    pm.getColumn(1).width = 14; for (var k = 2; k <= 5; k++) pm.getColumn(k).width = 20;
+    ['Complexidade', 'Levantamento de requisitos', 'Homologação', 'Lançamento em produção', 'Operação assistida'].forEach(function (h, i) {
+      var cell = pm.getCell(1, i + 1); cell.value = h; style(cell, { bg: ACC, color: INK, bold: true, center: true });
+    });
+    pm.getRow(1).height = 36;
+    SIZES.forEach(function (s, r) {
+      pm.getCell(r + 2, 1).value = s; style(pm.getCell(r + 2, 1), { bg: SURF2, color: CY, bold: true });
+      st.params[s].forEach(function (v, i) { var cell = pm.getCell(r + 2, i + 2); cell.value = whole(v); style(cell, { bg: INP, center: true }); cell.numFmt = '0'; });
+      pm.getRow(r + 2).height = 22;
+    });
+    pm.getCell('A6').value = 'Valores em horas. Edite esta tabela e os cálculos são refeitos.'; style(pm.getCell('A6'), { bg: BG, color: MUT, italic: true, size: 9, noBorder: true });
+
+    /* Detalhamento */
+    dt.getColumn(1).width = 44; dt.getColumn(2).width = 14;
+    ['A1', 'B1', 'A10', 'B10'].forEach(function (a) { style(dt.getCell(a), { bg: ACC, color: INK, bold: true, center: true }); });
+    dt.getCell('A1').value = 'Etapa'; dt.getCell('B1').value = 'Horas'; dt.getCell('A10').value = 'Atividade'; dt.getCell('B10').value = 'Horas';
+    var cols = { 0: 'B', 2: 'C', 3: 'D', 4: 'E' };
+    STAGES.forEach(function (name, i) {
+      var r = i + 2, bg = i % 2 === 0 ? SURF2 : SURF;
+      dt.getCell(r, 1).value = name; style(dt.getCell(r, 1), { bg: bg });
+      var f;
+      if (i === 1) f = 'ROUND(SUM(B11:B20),0)';
+      else { var col = ['B', null, 'C', 'D', 'E'][i]; f = 'IF(Resumo!$B$3="","",ROUND(INDEX(\'Parâmetros\'!' + col + '$2:' + col + '$4,MATCH(Resumo!$B$3,\'Parâmetros\'!$A$2:$A$4,0)),0))'; }
+      dt.getCell(r, 2).value = { formula: f, result: c.vals[i] }; style(dt.getCell(r, 2), { bg: bg, center: true }); dt.getCell(r, 2).numFmt = HFMT;
+      dt.getRow(r).height = 22;
+    });
+    dt.getCell('A7').value = 'Total'; style(dt.getCell('A7'), { bg: ACC, color: INK, bold: true });
+    dt.getCell('B7').value = { formula: 'SUM(B2:B6)', result: c.total }; style(dt.getCell('B7'), { bg: ACC, color: INK, bold: true, center: true }); dt.getCell('B7').numFmt = HFMT;
+    dt.getRow(7).height = 26;
+    dt.getCell('A9').value = 'Detalhamento do desenvolvimento (opcional)'; style(dt.getCell('A9'), { bg: BG, color: CY, bold: true, size: 12, noBorder: true });
+    for (var i = 0; i < MAX_DEV; i++) {
+      var r = 11 + i, row = st.dev[i];
+      dt.getCell(r, 1).value = row && row.n ? row.n : null; style(dt.getCell(r, 1), { bg: INP });
+      dt.getCell(r, 2).value = row && num(row.h) ? num(row.h) : null; style(dt.getCell(r, 2), { bg: INP, center: true }); dt.getCell(r, 2).numFmt = '0.##';
+    }
+    dt.mergeCells('A22:B24');
+    dt.getCell('A22').value = 'O Desenvolvimento acima é a soma desta tabela, arredondada para horas inteiras.'; style(dt.getCell('A22'), { bg: BG, color: MUT, italic: true, size: 9, noBorder: true });
+    dt.getCell('A22').alignment = { wrapText: true, vertical: 'top' };
+
+    /* Sobre (oculta) */
+    so.getColumn(1).width = 22; so.getColumn(2).width = 60;
+    so.mergeCells('A1:B1'); so.getCell('A1').value = 'Sobre esta planilha'; style(so.getCell('A1'), { bg: ACC, color: INK, bold: true, size: 13, center: true });
+    [['Responsável', 'Wellington Coimbra'], ['Cargo', 'Tech Lead RPA | Especialista em Automação de Processos'], ['Site', 'wellingtoncoimbra.com.br'], ['Observação', 'Planilha de cálculo de horas de desenvolvimento. Dúvidas ou ajustes: falar com o responsável.']].forEach(function (r, i) {
+      so.getCell(i + 3, 1).value = r[0]; style(so.getCell(i + 3, 1), { bg: SURF2, color: CY, bold: true });
+      so.getCell(i + 3, 2).value = r[1]; style(so.getCell(i + 3, 2));
+      so.getRow(i + 3).height = 30;
+    });
+    return wb;
+  }
+
+  function slug(s) { return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '_'); }
+
+  var downloads = null;
+  (async function () {
+    try { if (window.claude && window.claude.use) downloads = await window.claude.use('downloads'); } catch (e) { downloads = null; }
+  })();
+
+  $('btnXlsx').addEventListener('click', async function () {
+    var btn = $('btnXlsx');
+    if (typeof ExcelJS === 'undefined') { say('A biblioteca de Excel não carregou. Recarregue a página.', 'err'); return; }
+    btn.disabled = true;
+    try {
+      var wb = await buildWorkbook();
+      var buf = await wb.xlsx.writeBuffer();
+      var name = 'Horas_' + (slug(st.cliente) || 'projeto') + (slug(st.fluxo) ? '_' + slug(st.fluxo) : '') + '.xlsx';
+      var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      if (downloads) {
+        await downloads.save({ filename: name, data: blob });
+        say('Planilha pronta: ' + name, 'ok');
+      } else {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        say('Planilha gerada. Se o download não iniciar, use "Copiar tabela para colar".', 'ok');
+      }
+    } catch (e) {
+      var code = e && e.code;
+      if (code === 'declined') say('Download cancelado.', '');
+      else if (code === 'host_unavailable' || code === 'unavailable') say('Este aplicativo não salva arquivos. Abra no navegador ou use "Copiar tabela para colar".', 'err');
+      else say('Não foi possível exportar. Tente "Copiar tabela para colar".', 'err');
+    } finally { btn.disabled = false; }
+  });
+
+  renderSeg(); renderDev(); renderParams(); renderResult();
+})();
+</script>
+
+</body>
+</html>

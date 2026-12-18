@@ -8,7 +8,7 @@ Ferramenta de apoio para estimar as horas de desenvolvimento de automações. Vo
 
 1. Preencha **Cliente** e **Fluxo**.
 2. Escolha a **Complexidade**: Alto, Médio ou Baixo.
-3. Em **Desenvolvimento**, informe as horas. Para detalhar, use uma linha por atividade (até 10). A soma é arredondada para horas inteiras.
+3. Em **Desenvolvimento**, informe as horas. Para detalhar, use uma linha por atividade, quantas precisar. A soma é arredondada para horas inteiras.
 4. Veja as horas de cada etapa e o total na coluna da direita:
    - Levantamento de requisitos
    - Desenvolvimento

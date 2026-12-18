@@ -133,7 +133,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
       </section>
 
       <section class="panel" aria-labelledby="h-dev">
-        <h2 id="h-dev">Desenvolvimento <small>até 10 atividades</small></h2>
+        <h2 id="h-dev">Desenvolvimento <small>uma linha por atividade</small></h2>
         <div id="devRows"></div>
         <div class="dev-foot">
           <button class="link-btn" id="addDev" type="button">+ Adicionar atividade</button>
@@ -181,7 +181,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
   var DEFAULTS = { 'Alto': [16, 16, 8, 24], 'Médio': [8, 8, 4, 12], 'Baixo': [4, 4, 2, 6] };
   var STAGES = ['Levantamento de requisitos', 'Desenvolvimento', 'Homologação', 'Lançamento em produção', 'Operação assistida'];
   var COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'];
-  var MAX_DEV = 10;
+  var MIN_DEV_ROWS = 10; /* linhas mínimas na planilha; sem limite de atividades */
   var KEY = 'apoio-horas-v1';
 
   var st = {
@@ -234,10 +234,8 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
       x.addEventListener('click', function () { st.dev.splice(i, 1); persist(); renderDev(); renderResult(); });
       row.appendChild(n); row.appendChild(h); row.appendChild(x); box.appendChild(row);
     });
-    $('addDev').disabled = st.dev.length >= MAX_DEV;
   }
   $('addDev').addEventListener('click', function () {
-    if (st.dev.length >= MAX_DEV) return;
     st.dev.push({ n: '', h: '' }); persist(); renderDev(); renderResult();
     var inputs = $('devRows').querySelectorAll('input[type=text]'); inputs[inputs.length - 1].focus();
   });
@@ -332,6 +330,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
 
   async function buildWorkbook() {
     var c = calc();
+    var devRows = Math.max(MIN_DEV_ROWS, st.dev.length), devLast = 10 + devRows, noteRow = devLast + 2;
     var wb = new ExcelJS.Workbook();
     wb.creator = 'Wellington Coimbra'; wb.title = 'Cálculo de Horas de Desenvolvimento';
     wb.description = 'Responsável: Wellington Coimbra';
@@ -340,7 +339,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
     var dt = wb.addWorksheet('Detalhamento', { properties: { tabColor: { argb: ACC } } });
     var pm = wb.addWorksheet('Parâmetros', { properties: { tabColor: { argb: CY } } });
     var so = wb.addWorksheet('Sobre', { state: 'hidden', properties: { tabColor: { argb: ACC } } });
-    [rs, dt, pm].forEach(function (w) { paint(w, 40, 12); });
+    [rs, pm].forEach(function (w) { paint(w, 40, 12); }); paint(dt, Math.max(40, noteRow + 6), 12);
     paint(so, 20, 6);
 
     /* Resumo */
@@ -378,7 +377,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
       var r = i + 2, bg = i % 2 === 0 ? SURF2 : SURF;
       dt.getCell(r, 1).value = name; style(dt.getCell(r, 1), { bg: bg });
       var f;
-      if (i === 1) f = 'ROUND(SUM(B11:B20),0)';
+      if (i === 1) f = 'ROUND(SUM(B11:B' + devLast + '),0)';
       else { var col = ['B', null, 'C', 'D', 'E'][i]; f = 'IF(Resumo!$B$3="","",ROUND(INDEX(\'Parâmetros\'!' + col + '$2:' + col + '$4,MATCH(Resumo!$B$3,\'Parâmetros\'!$A$2:$A$4,0)),0))'; }
       dt.getCell(r, 2).value = { formula: f, result: c.vals[i] }; style(dt.getCell(r, 2), { bg: bg, center: true }); dt.getCell(r, 2).numFmt = HFMT;
       dt.getRow(r).height = 22;
@@ -387,14 +386,15 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; display: flex; 
     dt.getCell('B7').value = { formula: 'SUM(B2:B6)', result: c.total }; style(dt.getCell('B7'), { bg: ACC, color: INK, bold: true, center: true }); dt.getCell('B7').numFmt = HFMT;
     dt.getRow(7).height = 26;
     dt.getCell('A9').value = 'Detalhamento do desenvolvimento (opcional)'; style(dt.getCell('A9'), { bg: BG, color: CY, bold: true, size: 12, noBorder: true });
-    for (var i = 0; i < MAX_DEV; i++) {
+    for (var i = 0; i < devRows; i++) {
       var r = 11 + i, row = st.dev[i];
       dt.getCell(r, 1).value = row && row.n ? row.n : null; style(dt.getCell(r, 1), { bg: INP });
       dt.getCell(r, 2).value = row && num(row.h) ? num(row.h) : null; style(dt.getCell(r, 2), { bg: INP, center: true }); dt.getCell(r, 2).numFmt = '0.##';
     }
-    dt.mergeCells('A22:B24');
-    dt.getCell('A22').value = 'O Desenvolvimento acima é a soma desta tabela, arredondada para horas inteiras.'; style(dt.getCell('A22'), { bg: BG, color: MUT, italic: true, size: 9, noBorder: true });
-    dt.getCell('A22').alignment = { wrapText: true, vertical: 'top' };
+    var na = 'A' + noteRow;
+    dt.mergeCells(na + ':B' + (noteRow + 2));
+    dt.getCell(na).value = 'O Desenvolvimento acima é a soma desta tabela, arredondada para horas inteiras.'; style(dt.getCell(na), { bg: BG, color: MUT, italic: true, size: 9, noBorder: true });
+    dt.getCell(na).alignment = { wrapText: true, vertical: 'top' };
 
     /* Sobre (oculta) */
     so.getColumn(1).width = 22; so.getColumn(2).width = 60;
